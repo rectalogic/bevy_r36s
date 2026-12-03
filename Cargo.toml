@@ -1,0 +1,12 @@
+[package]
+name = "bevy_r36s"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+bevy = "0.20.1"
+
+[patch.crates-io]
+# Fix https://github.com/gfx-rs/wgpu/issues/10263 for wgpu v30.0.2
+# https://github.com/abyssengine-net/AbyssEngine/blob/main/rust/patches/README.md#wgpu-hal-3002
+wgpu-hal = { git = "https://github.com/abyssengine-net/AbyssEngine", rev = "43f3119c3dfc6d69fc7f05ff6976c3310c577e7a" }
