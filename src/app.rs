@@ -1,3 +1,4 @@
+use avian3d::PhysicsPlugins;
 use bevy::prelude::*;
 
 use crate::ship::ShipPlugin;
@@ -6,7 +7,8 @@ pub struct AppPlugin;
 
 impl Plugin for AppPlugin {
     fn build(&self, app: &mut App) {
-        app.add_plugins(ShipPlugin).add_systems(Startup, setup);
+        app.add_plugins((PhysicsPlugins::default(), ShipPlugin))
+            .add_systems(Startup, setup);
     }
 }
 
