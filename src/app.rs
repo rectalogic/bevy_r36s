@@ -1,7 +1,7 @@
 use avian3d::PhysicsPlugins;
 use bevy::prelude::*;
 
-use crate::ship::ShipPlugin;
+use crate::ship::{Ship, ShipPlugin};
 
 pub struct AppPlugin;
 
@@ -14,7 +14,7 @@ impl Plugin for AppPlugin {
 
 fn setup(mut commands: Commands) {
     commands.spawn_scene_list(bsn_list! {
-        Camera3d
+        @Ship
         --
         Transform::from_xyz(0., 0., -5.)
         Mesh3d(asset_value(Cuboid::new(1., 1.,1.)))

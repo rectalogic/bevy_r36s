@@ -13,7 +13,7 @@ pub struct ShipPlugin;
 
 impl Plugin for ShipPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(PostStartup, setup).add_systems(
+        app.add_systems(
             PhysicsSchedule,
             apply_thrusters
                 .in_set(PhysicsStepSystems::First)
@@ -23,32 +23,36 @@ impl Plugin for ShipPlugin {
 }
 
 #[derive(Component, Copy, Clone, Default)]
-struct Ship;
-
-#[derive(Component, Copy, Clone, Default)]
 enum Thruster {
     #[default]
     Left,
     Right,
 }
 
-fn setup(mut commands: Commands, camera: Single<Entity, With<Camera3d>>) {
-    commands
-        .entity(*camera)
-        .insert((Ship, RigidBody::Dynamic))
-        .queue_spawn_related_scenes::<Children>(bsn_list! {
-            Transform::from_xyz(0., -1., -3.)
-            Mesh3d(asset_value(Cuboid::new(1., 0.1, 0.25)))
-            Collider::cuboid(1., 0.1, 0.25)
-            MeshMaterial3d::<StandardMaterial>(asset_value(Color::WHITE))
+#[derive(SceneComponent, Copy, Clone, Default)]
+pub struct Ship;
+
+impl Ship {
+    fn scene() -> impl Scene {
+        bsn! {
+            Ship
+            RigidBody::Dynamic
+            Camera3d
             Children [
-                Thruster::Left
-                Transform::from_xyz(-0.5, 0., 0.)
-                --
-                Thruster::Right
-                Transform::from_xyz(0.5, 0., 0.)
+                Transform::from_xyz(0., -1., -3.)
+                Mesh3d(asset_value(Cuboid::new(1., 0.1, 0.25)))
+                Collider::cuboid(1., 0.1, 0.25)
+                MeshMaterial3d::<StandardMaterial>(asset_value(Color::WHITE))
+                Children [
+                    Thruster::Left
+                    Transform::from_xyz(-0.5, 0., 0.)
+                    --
+                    Thruster::Right
+                    Transform::from_xyz(0.5, 0., 0.)
+                ]
             ]
-        });
+        }
+    }
 }
 
 const MAX_THRUST: f32 = 100.0; // newtons
