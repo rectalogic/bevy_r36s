@@ -55,7 +55,7 @@ impl Ship {
     }
 }
 
-const MAX_THRUST: f32 = 100.0; // newtons
+const MAX_THRUST: f32 = 0.1; // newtons
 const STICK_DEADZONE: f32 = 0.15;
 
 fn apply_deadzone(stick: Vec2) -> Vec2 {
@@ -69,11 +69,11 @@ fn apply_deadzone(stick: Vec2) -> Vec2 {
 }
 
 fn apply_thrusters(
-    ship: Single<(Forces, &ComputedCenterOfMass), With<Ship>>,
-    thrusters: Query<(&Thruster, &Transform)>,
+    ship: Single<(Forces, &ComputedCenterOfMass, &GlobalTransform), With<Ship>>,
+    thrusters: Query<(&Thruster, &GlobalTransform)>,
     gamepads: Query<&Gamepad>,
 ) {
-    let (mut forces, com) = ship.into_inner();
+    let (mut forces, com, ship_transform) = ship.into_inner();
     for gamepad in &gamepads {
         for (thruster, thruster_transform) in &thrusters {
             let (stick, button_modifier) = match thruster {
@@ -97,7 +97,8 @@ fn apply_thrusters(
 
                 // Apply force/torque in local space instead of `apply_force_at_point` to avoid
                 // https://github.com/avianphysics/avian/discussions/910
-                let local_offset = thruster_transform.translation - com.0;
+                let thruster_local = thruster_transform.reparented_to(ship_transform).translation;
+                let local_offset = thruster_local - com.0;
                 let local_torque = local_offset.cross(local_force);
 
                 forces.apply_local_force(local_force);
