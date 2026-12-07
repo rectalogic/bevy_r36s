@@ -3,6 +3,9 @@ name = "bevy_r36s"
 version = "0.1.0"
 edition = "2024"
 
+[features]
+debug = ["bevy/debug"]
+
 [dependencies]
 avian3d = "0.8.0"
 bevy = "0.20.1"

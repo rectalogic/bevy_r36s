@@ -3,8 +3,9 @@ use avian3d::{
     dynamics::rigid_body::{
         RigidBody,
         forces::{Forces, WriteRigidBodyForces},
+        mass_properties::components::ComputedCenterOfMass,
     },
-    schedule::{PhysicsSchedule, PhysicsSystems},
+    schedule::{PhysicsSchedule, PhysicsStepSystems},
 };
 use bevy::prelude::*;
 
@@ -12,9 +13,11 @@ pub struct ShipPlugin;
 
 impl Plugin for ShipPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Last, setup).add_systems(
+        app.add_systems(PostStartup, setup).add_systems(
             PhysicsSchedule,
-            apply_thrusters.after(PhysicsSystems::StepSimulation),
+            apply_thrusters
+                .in_set(PhysicsStepSystems::First)
+                .ambiguous_with_all(),
         );
     }
 }
@@ -48,20 +51,53 @@ fn setup(mut commands: Commands, camera: Single<Entity, With<Camera3d>>) {
         });
 }
 
+const MAX_THRUST: f32 = 100.0; // newtons
+const STICK_DEADZONE: f32 = 0.15;
+
+fn apply_deadzone(stick: Vec2) -> Vec2 {
+    let magnitude = stick.length();
+    if magnitude <= STICK_DEADZONE {
+        Vec2::ZERO
+    } else {
+        let scaled = (magnitude - STICK_DEADZONE) / (1.0 - STICK_DEADZONE);
+        stick / magnitude * scaled
+    }
+}
+
 fn apply_thrusters(
-    mut ship: Single<Forces, With<Ship>>,
-    thrusters: Query<(&Thruster, &GlobalTransform)>,
+    ship: Single<(Forces, &ComputedCenterOfMass), With<Ship>>,
+    thrusters: Query<(&Thruster, &Transform)>,
     gamepads: Query<&Gamepad>,
 ) {
+    let (mut forces, com) = ship.into_inner();
     for gamepad in &gamepads {
         for (thruster, thruster_transform) in &thrusters {
-            let stick = match thruster {
-                Thruster::Left => gamepad.left_stick(),
-                Thruster::Right => gamepad.right_stick(),
+            let (stick, button_modifier) = match thruster {
+                Thruster::Left => (
+                    apply_deadzone(gamepad.left_stick()),
+                    GamepadButton::LeftTrigger,
+                ),
+                Thruster::Right => (
+                    apply_deadzone(gamepad.right_stick()),
+                    GamepadButton::RightTrigger,
+                ),
             };
             if stick != Vec2::ZERO {
-                // XXX need to convert stick to a force Vec3 taking into account any rotation of the ship
-                ship.apply_force_at_point(force, thruster_transform.translation());
+                let local_force = if gamepad.pressed(button_modifier) {
+                    // Force in XZ plane
+                    Vec3::new(stick.x, 0.0, -stick.y) * MAX_THRUST
+                } else {
+                    // Force in YZ plane
+                    Vec3::new(0.0, stick.x, -stick.y) * MAX_THRUST
+                };
+
+                // Apply force/torque in local space instead of `apply_force_at_point` to avoid
+                // https://github.com/avianphysics/avian/discussions/910
+                let local_offset = thruster_transform.translation - com.0;
+                let local_torque = local_offset.cross(local_force);
+
+                forces.apply_local_force(local_force);
+                forces.apply_local_torque(local_torque);
             }
         }
     }

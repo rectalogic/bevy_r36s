@@ -16,6 +16,10 @@ fn setup(mut commands: Commands) {
     commands.spawn_scene_list(bsn_list! {
         Camera3d
         --
+        Transform::from_xyz(0., 0., -5.)
+        Mesh3d(asset_value(Cuboid::new(1., 1.,1.)))
+        MeshMaterial3d::<StandardMaterial>(asset_value(Color::from(bevy::color::palettes::basic::RED)))
+        --
         PointLight
         Transform::from_xyz(3.0, 3.0, 2.0)
     });
