@@ -88,11 +88,11 @@ fn apply_thrusters(
             };
             if stick != Vec2::ZERO {
                 let local_force = if gamepad.pressed(button_modifier) {
-                    // Force in XZ plane
-                    Vec3::new(stick.x, 0.0, -stick.y) * MAX_THRUST
-                } else {
                     // Force in YZ plane
                     Vec3::new(0.0, stick.x, -stick.y) * MAX_THRUST
+                } else {
+                    // Force in XZ plane
+                    Vec3::new(stick.x, 0.0, -stick.y) * MAX_THRUST
                 };
 
                 // Apply force/torque in local space instead of `apply_force_at_point` to avoid

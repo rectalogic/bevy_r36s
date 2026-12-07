@@ -1,4 +1,4 @@
-use avian3d::PhysicsPlugins;
+use avian3d::{PhysicsPlugins, dynamics::integrator::Gravity};
 use bevy::prelude::*;
 
 use crate::ship::{Ship, ShipPlugin};
@@ -8,6 +8,7 @@ pub struct AppPlugin;
 impl Plugin for AppPlugin {
     fn build(&self, app: &mut App) {
         app.add_plugins((PhysicsPlugins::default(), ShipPlugin))
+            .insert_resource(Gravity::ZERO)
             .add_systems(Startup, setup);
     }
 }
