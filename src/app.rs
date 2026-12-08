@@ -17,6 +17,8 @@ fn setup(mut commands: Commands) {
     commands.spawn_scene_list(bsn_list! {
         @Ship
         --
+        @axes()
+        --
         Transform::from_xyz(0., 0., -5.)
         Mesh3d(asset_value(Cuboid::new(1., 1.,1.)))
         MeshMaterial3d::<StandardMaterial>(asset_value(Color::from(bevy::color::palettes::basic::RED)))
@@ -24,4 +26,43 @@ fn setup(mut commands: Commands) {
         PointLight
         Transform::from_xyz(3.0, 3.0, 2.0)
     });
+}
+
+fn axes() -> impl Scene {
+    let mut gizmo_asset = GizmoAsset::default();
+    let cells = UVec2::splat(100);
+    let spacing = Vec2::splat(1.);
+    let alpha = 0.3;
+
+    gizmo_asset
+        .grid(
+            Isometry3d::IDENTITY,
+            cells,
+            spacing,
+            Srgba::new(1.0, 0.0, 0.0, alpha),
+        )
+        .outer_edges();
+
+    let xz_iso = Isometry3d::new(
+        -Vec3::ZERO,
+        -Quat::from_rotation_x(std::f32::consts::FRAC_PI_2),
+    );
+    gizmo_asset
+        .grid(xz_iso, cells, spacing, Srgba::new(0.0, 1.0, 0.0, alpha))
+        .outer_edges();
+
+    let yz_iso = Isometry3d::new(
+        -Vec3::ZERO,
+        -Quat::from_rotation_y(std::f32::consts::FRAC_PI_2),
+    );
+    gizmo_asset
+        .grid(yz_iso, cells, spacing, Srgba::new(0.0, 0.0, 1.0, alpha))
+        .outer_edges();
+
+    bsn! {
+        Gizmo {
+            handle: asset_value(gizmo_asset),
+            line_config: GizmoLineConfig { width: 3.0, perspective: true }
+        }
+    }
 }
