@@ -65,26 +65,13 @@ impl Ship {
     }
 }
 
-const MAX_THRUST: f32 = 0.1; // newtons
-const STICK_DEADZONE: f32 = 0.15;
-
-fn apply_deadzone(stick: Vec2) -> Vec2 {
-    let magnitude = stick.length();
-    if magnitude <= STICK_DEADZONE {
-        Vec2::ZERO
-    } else {
-        let scaled = (magnitude - STICK_DEADZONE) / (1.0 - STICK_DEADZONE);
-        stick / magnitude * scaled
-    }
-}
-
 fn apply_thrusters(
     ship: Single<(Forces, &ComputedCenterOfMass, &GlobalTransform), With<Ship>>,
     mut thrusters: Query<(&Thruster, &mut Transform, &GlobalTransform)>,
     gamepads: Query<&Gamepad>,
     mut gizmos: Gizmos,
 ) {
-    let (mut forces, com, ship_global_transform) = ship.into_inner();
+    let (mut forces, ship_com, ship_global_transform) = ship.into_inner();
     for gamepad in &gamepads {
         for (thruster, mut thruster_transform, thruster_global_transform) in &mut thrusters {
             match thruster {
@@ -105,6 +92,7 @@ fn apply_thrusters(
                     }
                 }
             };
+
             let tilt = gamepad.right_stick();
             if tilt != Vec2::ZERO {
                 thruster_transform.rotation =
@@ -113,44 +101,19 @@ fn apply_thrusters(
 
             let force = gamepad.left_stick();
             if force != Vec2::ZERO {
-                let force_xz = Vec3::new(force.x, 0., -force.y);
-                let force_xz = thruster_transform.rotation.mul_vec3(force_xz);
-                let origin = thruster_global_transform.translation();
-                let end = origin + force_xz * 5.;
-                gizmos.arrow(origin, end, basic::YELLOW);
-            }
+                let rotated_force = thruster_transform
+                    .rotation
+                    .mul_vec3(Vec3::new(force.x, 0., -force.y));
+                let origin = thruster_global_transform.transform_point(Vec3::new(0., 0.15, 0.));
+                gizmos.arrow(origin, origin + rotated_force * 2., basic::YELLOW);
 
-            //             if gamepad.any_pressed([GamepadButton::LeftTrigger, GamepadButton::LeftTrigger2]) {
-            //                 let stick = gamepad.left_stick();
-            //             }
-            //             let (stick, button_modifier) = match thruster {
-            //                 Thruster::Left => (
-            //                     apply_deadzone(gamepad.left_stick()),
-            //                     [GamepadButton::LeftTrigger, GamepadButton::LeftTrigger2],
-            //                 ),
-            //                 Thruster::Right => (
-            //                     apply_deadzone(gamepad.right_stick()),
-            //                     [GamepadButton::RightTrigger, GamepadButton::RightTrigger2],
-            //                 ),
-            //             };
-            //             if stick != Vec2::ZERO {
-            //                 let local_force = if gamepad.any_pressed(button_modifier) {
-            //                     // Force in YZ plane
-            //                     Vec3::new(0.0, stick.x, stick.y) * MAX_THRUST
-            //                 } else {
-            //                     // Force in XZ plane
-            //                     Vec3::new(stick.x, 0.0, stick.y) * MAX_THRUST
-            //                 };
-            //
-            //                 // Apply force/torque in local space instead of `apply_force_at_point` to avoid
-            //                 // https://github.com/avianphysics/avian/discussions/910
-            //                 let thruster_local = thruster_global_transform.reparented_to(ship_global_transform).translation;
-            //                 let local_offset = thruster_local - com.0;
-            //                 let local_torque = local_offset.cross(local_force);
-            //
-            //                 forces.apply_local_force(local_force);
-            //                 forces.apply_local_torque(local_torque);
-            //             }
+                // Apply force in local space instead of `apply_force_at_point` to avoid
+                // https://github.com/avianphysics/avian/discussions/910
+                let thruster_ship_local = thruster_global_transform
+                    .reparented_to(ship_global_transform)
+                    .translation;
+                forces.apply_local_force(thruster_ship_local - ship_com.0 - rotated_force);
+            }
         }
     }
 }
