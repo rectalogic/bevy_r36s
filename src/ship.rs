@@ -39,16 +39,16 @@ impl Ship {
             RigidBody::Dynamic
             Camera3d
             Children [
-                Transform::from_xyz(0., -1., -3.)
-                Mesh3d(asset_value(Cuboid::new(1., 0.1, 0.25)))
-                Collider::cuboid(1., 0.1, 0.25)
+                Transform::from_xyz(0., -5., -15.)
+                Mesh3d(asset_value(Cuboid::new(10., 1., 2.)))
+                Collider::cuboid(10., 1., 2.)
                 MeshMaterial3d::<StandardMaterial>(asset_value(Color::WHITE))
                 Children [
                     Thruster::Left
-                    Transform::from_xyz(-0.5, 0., 0.)
+                    Transform::from_xyz(-5., 0., 0.)
                     --
                     Thruster::Right
-                    Transform::from_xyz(0.5, 0., 0.)
+                    Transform::from_xyz(5., 0., 0.)
                 ]
             ]
         }
