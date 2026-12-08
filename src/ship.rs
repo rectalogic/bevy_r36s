@@ -65,6 +65,17 @@ impl Ship {
     }
 }
 
+const STICK_DEADZONE: f32 = 0.1;
+
+fn apply_deadzone(stick: Vec2) -> Vec2 {
+    let length = stick.length();
+    if length < STICK_DEADZONE {
+        Vec2::ZERO
+    } else {
+        stick.normalize() * ((length - STICK_DEADZONE) / (1.0 - STICK_DEADZONE))
+    }
+}
+
 fn apply_thrusters(
     ship: Single<(Forces, &ComputedCenterOfMass, &GlobalTransform), With<Ship>>,
     mut thrusters: Query<(&Thruster, &mut Transform, &GlobalTransform)>,
@@ -93,26 +104,36 @@ fn apply_thrusters(
                 }
             };
 
-            let tilt = gamepad.right_stick();
+            let tilt = apply_deadzone(gamepad.right_stick());
             if tilt != Vec2::ZERO {
                 thruster_transform.rotation =
                     Quat::from_axis_angle(Vec3::new(-tilt.y, 0., -tilt.x), tilt.length());
             }
 
-            let force = gamepad.left_stick();
+            let force = apply_deadzone(gamepad.left_stick());
             if force != Vec2::ZERO {
-                let rotated_force = thruster_transform
+                // Direction the thruster points (exhaust), in the ship's local frame.
+                // It lies parallel to the disc surface.
+                let exhaust = thruster_transform
                     .rotation
                     .mul_vec3(Vec3::new(force.x, 0., -force.y));
+                let thrust = -exhaust;
+
                 let origin = thruster_global_transform.transform_point(Vec3::new(0., 0.15, 0.));
-                gizmos.arrow(origin, origin + rotated_force * 2., basic::YELLOW);
+                gizmos.arrow(
+                    origin,
+                    origin + ship_global_transform.rotation() * exhaust * 2.,
+                    basic::YELLOW,
+                );
 
                 // Apply force in local space instead of `apply_force_at_point` to avoid
                 // https://github.com/avianphysics/avian/discussions/910
                 let thruster_ship_local = thruster_global_transform
                     .reparented_to(ship_global_transform)
                     .translation;
-                forces.apply_local_force(thruster_ship_local - ship_com.0 - rotated_force);
+                let r = thruster_ship_local - ship_com.0;
+                forces.apply_local_force(thrust);
+                forces.apply_local_torque(r.cross(thrust));
             }
         }
     }
