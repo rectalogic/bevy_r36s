@@ -67,7 +67,7 @@ impl Ship {
 }
 
 const STICK_DEADZONE: f32 = 0.1;
-const THRUST: f32 = 1.0;
+const THRUST: f32 = 10.0;
 
 fn apply_deadzone(stick: Vec2) -> Vec2 {
     let length = stick.length();
@@ -87,46 +87,35 @@ fn apply_thrusters(
     let (mut forces, ship_com, ship_global_transform) = ship.into_inner();
     for gamepad in &gamepads {
         for (thruster, mut thruster_transform, thruster_global_transform) in &mut thrusters {
-            match thruster {
-                Thruster::Left => {
-                    if !gamepad
-                        .any_pressed([GamepadButton::LeftTrigger, GamepadButton::LeftTrigger2])
-                    {
-                        thruster_transform.rotation = Quat::IDENTITY;
-                        continue;
-                    }
-                }
-                Thruster::Right => {
-                    if !gamepad
-                        .any_pressed([GamepadButton::RightTrigger, GamepadButton::RightTrigger2])
-                    {
-                        thruster_transform.rotation = Quat::IDENTITY;
-                        continue;
-                    }
-                }
+            let (tilt, joybutton, joytriggers) = match thruster {
+                Thruster::Left => (
+                    apply_deadzone(gamepad.left_stick()),
+                    GamepadButton::LeftThumb,
+                    [GamepadButton::LeftTrigger, GamepadButton::LeftTrigger2],
+                ),
+                Thruster::Right => (
+                    apply_deadzone(gamepad.right_stick()),
+                    GamepadButton::RightThumb,
+                    [GamepadButton::RightTrigger, GamepadButton::RightTrigger2],
+                ),
             };
 
-            let tilt = apply_deadzone(gamepad.right_stick());
-            if tilt != Vec2::ZERO {
-                thruster_transform.rotation = Quat::from_axis_angle(
-                    Vec3::new(-tilt.y, 0., -tilt.x),
-                    tilt.length() * FRAC_PI_2,
-                );
-            }
+            thruster_transform.rotation =
+                Quat::from_axis_angle(Vec3::new(-tilt.y, 0., -tilt.x), tilt.length() * FRAC_PI_2);
 
-            let force = apply_deadzone(gamepad.left_stick());
-            if force != Vec2::ZERO {
-                // Direction the thruster points (exhaust), in the ship's local frame.
-                // It lies parallel to the disc surface.
-                let exhaust = thruster_transform
-                    .rotation
-                    .mul_vec3(Vec3::new(force.x, 0., -force.y));
+            if gamepad.any_pressed(joytriggers) {
+                let exhaust_vec = if gamepad.pressed(joybutton) {
+                    Vec3::Y
+                } else {
+                    Vec3::NEG_Y
+                };
+                let exhaust = thruster_transform.rotation.mul_vec3(exhaust_vec);
                 let thrust = -exhaust * THRUST;
 
-                let origin = thruster_global_transform.transform_point(Vec3::new(0., 0.15, 0.));
+                let arrow_origin = thruster_global_transform.transform_point(Vec3::ZERO);
                 gizmos.arrow(
-                    origin,
-                    origin + ship_global_transform.rotation() * exhaust * 2.,
+                    arrow_origin,
+                    arrow_origin + ship_global_transform.rotation() * exhaust * 2.,
                     basic::YELLOW,
                 );
 
