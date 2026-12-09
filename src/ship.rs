@@ -100,8 +100,9 @@ fn apply_thrusters(
                 ),
             };
 
+            let axis = Vec3::new(-tilt.y, 0., -tilt.x);
             thruster_transform.rotation =
-                Quat::from_axis_angle(Vec3::new(-tilt.y, 0., -tilt.x), tilt.length() * FRAC_PI_2);
+                Quat::from_axis_angle(axis.normalize_or_zero(), tilt.length() * FRAC_PI_2);
 
             if gamepad.any_pressed(joytriggers) {
                 let exhaust_vec = if gamepad.pressed(joybutton) {
