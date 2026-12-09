@@ -1,3 +1,5 @@
+use std::f32::consts::FRAC_PI_2;
+
 use avian3d::{
     collision::collider::Collider,
     dynamics::rigid_body::{
@@ -57,8 +59,8 @@ impl Ship {
 
     fn thruster() -> impl Scene {
         bsn! {
-            Mesh3d(asset_value(Cylinder::new(1., 0.2)))
-            Collider::cylinder(1., 0.2)
+            Mesh3d(asset_value(Cylinder::new(0.2, 1.5)))
+            Collider::cylinder(0.2, 1.5)
             MeshMaterial3d::<StandardMaterial>(asset_value(Color::from(basic::RED)))
         }
     }
@@ -106,8 +108,10 @@ fn apply_thrusters(
 
             let tilt = apply_deadzone(gamepad.right_stick());
             if tilt != Vec2::ZERO {
-                thruster_transform.rotation =
-                    Quat::from_axis_angle(Vec3::new(-tilt.y, 0., -tilt.x), tilt.length());
+                thruster_transform.rotation = Quat::from_axis_angle(
+                    Vec3::new(-tilt.y, 0., -tilt.x),
+                    tilt.length() * FRAC_PI_2,
+                );
             }
 
             let force = apply_deadzone(gamepad.left_stick());
