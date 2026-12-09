@@ -12,6 +12,7 @@ pub struct AppPlugin;
 impl Plugin for AppPlugin {
     fn build(&self, app: &mut App) {
         app.add_plugins((PhysicsPlugins::default(), InfiniteGridPlugin, ShipPlugin))
+            .insert_resource(avian3d::dynamics::integrator::Gravity::ZERO)
             .add_systems(Startup, setup);
     }
 }
@@ -19,7 +20,7 @@ impl Plugin for AppPlugin {
 fn setup(mut commands: Commands) {
     commands.spawn_scene_list(bsn_list! {
         @Ship
-        Transform::from_xyz(4., 20., 20.).looking_at(Vec3::ZERO, Dir3::Y)
+        Transform::from_xyz(4., 5., 20.).looking_at(Vec3::ZERO, Dir3::Y)
         --
         Mesh3d(asset_value(Cuboid::new(1., 1.,1.)))
         MeshMaterial3d::<StandardMaterial>(asset_value(Color::from(basic::RED)))

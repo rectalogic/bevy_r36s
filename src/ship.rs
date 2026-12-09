@@ -37,21 +37,20 @@ impl Ship {
         bsn! {
             Ship
             RigidBody::Dynamic
-            Camera3d
+            Mesh3d(asset_value(Cuboid::new(10., 1., 2.)))
+            Collider::cuboid(10., 1., 2.)
+            MeshMaterial3d::<StandardMaterial>(asset_value(Color::WHITE))
             Children [
-                Transform::from_xyz(0., -5., -15.)
-                Mesh3d(asset_value(Cuboid::new(10., 1., 2.)))
-                Collider::cuboid(10., 1., 2.)
-                MeshMaterial3d::<StandardMaterial>(asset_value(Color::WHITE))
-                Children [
-                    Thruster::Left
-                    Transform::from_xyz(-6., 0., 0.)
-                    @Ship::thruster()
-                    --
-                    Thruster::Right
-                    Transform::from_xyz(6., 0., 0.)
-                    @Ship::thruster()
-                ]
+                Camera3d
+                Transform::from_xyz(0., 5., 15.)
+                --
+                Thruster::Left
+                Transform::from_xyz(-6., 0., 0.)
+                @Ship::thruster()
+                --
+                Thruster::Right
+                Transform::from_xyz(6., 0., 0.)
+                @Ship::thruster()
             ]
         }
     }
@@ -66,6 +65,7 @@ impl Ship {
 }
 
 const STICK_DEADZONE: f32 = 0.1;
+const THRUST: f32 = 1.0;
 
 fn apply_deadzone(stick: Vec2) -> Vec2 {
     let length = stick.length();
@@ -117,7 +117,7 @@ fn apply_thrusters(
                 let exhaust = thruster_transform
                     .rotation
                     .mul_vec3(Vec3::new(force.x, 0., -force.y));
-                let thrust = -exhaust;
+                let thrust = -exhaust * THRUST;
 
                 let origin = thruster_global_transform.transform_point(Vec3::new(0., 0.15, 0.));
                 gizmos.arrow(
