@@ -1,17 +1,10 @@
-[package]
-name = "bevy_r36s"
-version = "0.1.0"
-edition = "2024"
+[workspace]
+members = ["ship3d", "gamepad"]
+resolver = "3"
 
-[features]
-debug = ["bevy/debug"]
-
-[dependencies]
+[workspace.dependencies]
 avian3d = "0.8.0"
-bevy = { version = "0.20.1", default-features = false, features = ["3d", "bevy_dev_tools", "render_dev_tools"] }
-
-[dev-dependencies]
-bevy = { version = "0.20.1" }
+bevy = { version = "0.20.1", default-features = false }
 
 [patch.crates-io]
 # Fix https://github.com/gfx-rs/wgpu/issues/10263 for wgpu v30.0.2

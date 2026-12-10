@@ -1,5 +1,5 @@
 use bevy::prelude::*;
-use bevy_r36s::AppPlugin;
+use ship3d::AppPlugin;
 
 fn main() {
     App::new()

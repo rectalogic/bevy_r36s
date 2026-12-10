@@ -1509,14 +1509,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "845b9f43ea7e4be1a19b93673325d47c091df8e3a57a2cd30dd003d0972796be"
 
 [[package]]
-name = "bevy_r36s"
-version = "0.1.0"
-dependencies = [
- "avian3d",
- "bevy",
-]
-
-[[package]]
 name = "bevy_reflect"
 version = "0.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3023,6 +3015,13 @@ dependencies = [
  "futures-task",
  "pin-project-lite",
  "slab",
+]
+
+[[package]]
+name = "gamepad"
+version = "0.1.0"
+dependencies = [
+ "bevy",
 ]
 
 [[package]]
@@ -5385,6 +5384,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f40ca3c46823713e0d4209592e8d6e826aa57e928f09752619fc696c499637f6"
 dependencies = [
  "lazy_static",
+]
+
+[[package]]
+name = "ship3d"
+version = "0.1.0"
+dependencies = [
+ "avian3d",
+ "bevy",
 ]
 
 [[package]]

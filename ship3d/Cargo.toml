@@ -1,0 +1,11 @@
+[package]
+name = "ship3d"
+version = "0.1.0"
+edition = "2024"
+
+[features]
+debug = ["bevy/debug"]
+
+[dependencies]
+avian3d.workspace = true
+bevy = { workspace=true, features = ["3d", "bevy_dev_tools", "render_dev_tools"] }
